@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Draw on a 16x16 grid, then watch it draw itself again." />
+    <title>PixelReplay</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%230b0e14'/><path d='M2 2h4v4H2zm8 0h4v4h-4zM6 6h4v4H6zm-4 4h4v4H2zm8 0h4v4h-4z' fill='%23ff9e64'/></svg>" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <h1>pixel-replay<span>.js</span></h1>
+      <p id="status" class="status" role="status">ready</p>
+    </header>
+
+    <main>
+      <section class="panel tools" aria-label="Tools">
+        <div class="group" role="group" aria-label="Tool">
+          <button type="button" data-tool="pen" aria-pressed="true">pen <kbd>B</kbd></button>
+          <button type="button" data-tool="eraser" aria-pressed="false">eraser <kbd>E</kbd></button>
+          <button type="button" data-tool="fill" aria-pressed="false">fill <kbd>F</kbd></button>
+        </div>
+
+        <div>
+          <h2>colour</h2>
+          <div id="palette" class="palette" role="group" aria-label="Palette"></div>
+          <label class="custom">custom <input type="color" id="custom" value="#ff9e64" /></label>
+        </div>
+
+        <div class="group" role="group" aria-label="History">
+          <button type="button" id="undo">undo <kbd>Ctrl Z</kbd></button>
+          <button type="button" id="redo">redo <kbd>Ctrl Y</kbd></button>
+        </div>
+
+        <div class="group">
+          <button type="button" id="clear" class="danger">clear board</button>
+          <button type="button" id="export">export png</button>
+        </div>
+      </section>
+
+      <section class="stage" aria-label="Canvas">
+        <div id="grid" class="grid" tabindex="0" role="application" aria-label="16 by 16 pixel grid. Arrow keys move, space paints."></div>
+        <div class="player">
+          <button type="button" id="replay" class="primary">replay</button>
+          <div class="speeds" role="group" aria-label="Replay speed">
+            <button type="button" data-speed="1" aria-pressed="true">1x</button>
+            <button type="button" data-speed="2" aria-pressed="false">2x</button>
+            <button type="button" data-speed="4" aria-pressed="false">4x</button>
+          </div>
+          <progress id="progress" max="1" value="0" aria-label="Replay progress"></progress>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

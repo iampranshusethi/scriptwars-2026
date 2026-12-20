@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Wire up logic gates and watch the signals move, one tick at a time." />
+    <title>GateCraft</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%230b0e14'/><path d='M3 3h4a5 5 0 0 1 0 10H3z' fill='none' stroke='%23ffd166' stroke-width='2'/></svg>" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <h1>gatecraft<span>.js</span></h1>
+      <div class="group" role="group" aria-label="Simulation">
+        <button type="button" id="play" class="primary">pause</button>
+        <button type="button" id="step">step</button>
+        <label>speed <input type="range" id="speed" min="1" max="60" value="10" /> <output id="speed-value" for="speed"></output></label>
+        <span class="tick">tick <output id="tick">0</output></span>
+      </div>
+      <div class="group" role="group" aria-label="File">
+        <button type="button" id="undo">undo</button>
+        <button type="button" id="redo">redo</button>
+        <button type="button" id="export">export</button>
+        <button type="button" id="import">import</button>
+        <input type="file" id="file" accept=".json,application/json" aria-label="Circuit file" hidden />
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="side" aria-label="Parts">
+        <h2>parts</h2>
+        <div id="palette" class="palette"></div>
+        <h2>presets</h2>
+        <div id="presets" class="presets">
+          <button type="button" data-preset="latch">SR latch</button>
+          <button type="button" data-preset="adder">half adder</button>
+          <button type="button" data-preset="oscillator">oscillator</button>
+        </div>
+        <button type="button" id="clear" class="danger">clear board</button>
+      </aside>
+
+      <main class="work">
+        <div class="board-wrap" id="board-wrap">
+          <svg id="board" viewBox="0 0 1200 680" role="application" aria-label="Circuit board" tabindex="0">
+            <defs>
+              <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+                <circle cx="1" cy="1" r="1" fill="#2b3545" />
+              </pattern>
+            </defs>
+            <rect width="1200" height="680" fill="url(#dots)" />
+            <g id="wires"></g>
+            <path id="pending" class="pending" />
+            <g id="gates"></g>
+            <rect id="preview" class="preview" width="80" height="60" rx="6" />
+          </svg>
+          <p id="empty" class="empty">Pick a part on the left and click the board, or load a preset.</p>
+        </div>
+        <footer class="foot">
+          <p id="message" role="status"></p>
+          <form id="inspector" hidden>
+            <label>label <input id="label" maxlength="10" autocomplete="off" /></label>
+            <button type="button" id="delete" class="danger">delete</button>
+          </form>
+        </footer>
+        <section aria-labelledby="timing-title" class="timing">
+          <h2 id="timing-title">timing, last 80 ticks</h2>
+          <canvas id="scope" role="img" aria-label="Square waves for inputs, clocks and LEDs"></canvas>
+        </section>
+      </main>
+    </div>
+
+    <script src="circuit.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

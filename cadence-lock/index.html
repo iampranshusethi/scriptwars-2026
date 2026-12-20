@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Unlock with how you type, not just what you type." />
+    <title>CadenceLock</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%230b0e14'/><path d='M2 12h2V6H2zm4 0h2V3H6zm4 0h2V8h-2z' fill='%237ee787'/></svg>" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <h1>cadence-lock<span>.js</span></h1>
+      <p id="status" class="status" role="status">no profile</p>
+    </header>
+
+    <main>
+      <section class="panel" aria-labelledby="entry-title">
+        <div class="tabs" role="group" aria-label="Mode">
+          <button type="button" id="tab-enroll" aria-pressed="true">enroll</button>
+          <button type="button" id="tab-verify" aria-pressed="false">unlock</button>
+        </div>
+
+        <h2 id="entry-title">Teach it your rhythm</h2>
+        <p id="hint" class="hint"></p>
+
+        <form id="form" autocomplete="off">
+          <label for="phrase">passphrase</label>
+          <div class="prompt">
+            <span aria-hidden="true">&gt;</span>
+            <input id="phrase" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="hint message" />
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary" id="submit">save rep</button>
+            <button type="button" id="clear">clear</button>
+            <ol class="reps" id="reps" aria-label="Repetitions recorded"><li></li><li></li><li></li></ol>
+          </div>
+        </form>
+
+        <p id="message" class="message" role="alert"></p>
+        <output id="result" class="result" for="phrase" hidden></output>
+      </section>
+
+      <section class="panel" aria-labelledby="cadence-title">
+        <div class="panel-head">
+          <h2 id="cadence-title">Cadence</h2>
+          <p class="legend"><span class="key expected"></span>expected <span class="key actual"></span>you</p>
+        </div>
+        <div id="cadence" class="cadence" role="img" aria-label="No keystrokes yet"></div>
+      </section>
+
+      <section class="panel settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">Strictness</h2>
+        <label for="tolerance">tolerance <output id="tolerance-value" for="tolerance"></output></label>
+        <input id="tolerance" type="range" min="5" max="60" step="1" />
+        <p class="hint" id="tolerance-hint"></p>
+
+        <fieldset>
+          <legend>compare by</legend>
+          <label><input type="radio" name="mode" value="strict" /> exact milliseconds</label>
+          <label><input type="radio" name="mode" value="normalized" /> rhythm only, any speed</label>
+        </fieldset>
+        <button type="button" id="forget" class="danger">forget profile</button>
+      </section>
+
+      <section class="panel" aria-labelledby="history-title">
+        <h2 id="history-title">Last 5 attempts</h2>
+        <ol id="history" class="history"></ol>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

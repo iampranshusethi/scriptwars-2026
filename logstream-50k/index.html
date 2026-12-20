@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="50,000 logs, 25 more every second, never more than 60 rows in the DOM." />
+    <title>LogStream 50K</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%230b0e14'/><path d='M2 4h12M2 8h8M2 12h10' stroke='%23c77dff' stroke-width='2'/></svg>" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <h1>logstream-50k<span>.js</span></h1>
+      <dl class="stats">
+        <div><dt>total</dt><dd id="total">0</dd></div>
+        <div><dt>filtered</dt><dd id="filtered">0</dd></div>
+        <div><dt>dom rows</dt><dd><span id="nodes">0</span>/60</dd></div>
+      </dl>
+      <figure>
+        <canvas id="spark" width="180" height="32" role="img" aria-label="Errors per second over the last minute"></canvas>
+        <figcaption>errors/s</figcaption>
+      </figure>
+      <button type="button" id="toggle" class="primary">pause</button>
+    </header>
+
+    <main>
+      <div class="controls">
+        <div id="levels" class="levels" role="group" aria-label="Log levels">
+          <button type="button" data-level="INFO" aria-pressed="true">INFO</button>
+          <button type="button" data-level="WARN" aria-pressed="true">WARN</button>
+          <button type="button" data-level="ERROR" aria-pressed="true">ERROR</button>
+          <button type="button" data-level="DEBUG" aria-pressed="true">DEBUG</button>
+        </div>
+        <form id="search" role="search">
+          <input id="query" type="search" placeholder="search logs" aria-label="Search logs" autocomplete="off" spellcheck="false" />
+          <button type="button" id="regex" aria-pressed="false" title="Regular expression">.*</button>
+          <output id="matches" for="query"></output>
+          <button type="button" id="previous" aria-label="Previous match">prev</button>
+          <button type="submit" id="next" aria-label="Next match">next</button>
+        </form>
+      </div>
+
+      <section class="terminal" aria-label="Logs">
+        <div id="viewport" class="viewport" tabindex="0">
+          <div id="spacer" class="spacer"></div>
+        </div>
+        <p id="empty" class="empty" hidden>No logs match these levels.</p>
+        <button type="button" id="latest" class="latest" hidden>jump to latest</button>
+      </section>
+    </main>
+
+    <script src="generator.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

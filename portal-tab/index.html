@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="One ball, two browser windows, a portal between them." />
+    <title>PortalTab</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%230b0e14'/><path d='M14 1v14' stroke='%2356c7ff' stroke-width='2'/><circle cx='7' cy='8' r='3' fill='%23ffd166'/></svg>" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="stage" aria-label="Ball sandbox. Drag the ball and let go to throw it."></canvas>
+
+    <main class="hud">
+      <h1>portal-tab<span>.js</span></h1>
+      <dl>
+        <div><dt>window</dt><dd id="window-id"></dd></div>
+        <div><dt>peer</dt><dd id="peer" role="status"></dd></div>
+        <div><dt>portal</dt><dd id="portal"></dd></div>
+        <div><dt>ball</dt><dd id="ball"></dd></div>
+      </dl>
+      <div class="actions">
+        <button type="button" id="spawn">spawn ball here</button>
+        <button type="button" id="open">open second window</button>
+      </div>
+    </main>
+
+    <p id="tip" class="tip">Put two windows side by side. Drag the ball and let go to throw it.</p>
+    <script src="app.js"></script>
+  </body>
+</html>
