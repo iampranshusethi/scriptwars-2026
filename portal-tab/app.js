@@ -384,7 +384,8 @@ function drawHud() {
   const names = [...peers.keys()].map((peerId) => peerId.slice(0, 4)).join(', ');
   setText($('peer'), names ? `connected to ${names}` : 'waiting for a second window', peers.size > 0);
   setText($('portal'), sides.length ? `open on the ${sides.join(' and ')}` : 'closed, all walls solid', sides.length > 0);
-  setText($('ball'), ball ? `here, ${Math.round(Math.hypot(ball.vx, ball.vy))} px/s` : 'in the other window', Boolean(ball));
+  const away = peers.size ? 'in the other window' : 'coming back';
+  setText($('ball'), ball ? `here, ${Math.round(Math.hypot(ball.vx, ball.vy))} px/s` : away, Boolean(ball));
   $('tip').hidden = sides.length > 0;
 }
 

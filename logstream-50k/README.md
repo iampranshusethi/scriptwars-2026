@@ -5,6 +5,8 @@
 ![Live logs](screenshots/live.png)
 ![Searching with a level filter on](screenshots/search.png)
 
+**[Watch the demo (30 s)](https://iampranshusethi.github.io/scriptwars-2026/logstream-50k/demo.mp4)**
+
 Filter by level, search with highlights, jump between matches (`Enter` and `Shift+Enter`), pause the stream. Two extras: regex search, and a small chart of errors per second.
 
 The brief mentions a starter `generator.js`, but I couldn't find one on the site, so the one here is my own. A few of its logs contain HTML on purpose, to show that log text is never treated as markup.
@@ -19,25 +21,43 @@ The brief mentions a starter `generator.js`, but I couldn't find one on the site
 
 ## Questions
 
-**1. Do you reuse nodes or re-render on scroll? How does it stay under 60, even zoomed out?**
+**1. Show me how you update .log-row elements on scroll. Are you reusing a fixed pool of nodes or re-rendering the visible slice, and how do you guarantee it never goes above 60 nodes even if I zoom out?**
 
-It reuses a fixed pool. `render()` gives the log at position `index` the node `pool[index % pool.length]`. Scrolling down one row therefore changes one node, and `fillRow()` skips any row that already shows the right log.
+A fixed pool. The nodes are created once, and scrolling only changes what's written in them. The line that does it is in `render()`:
 
-Two things keep it under 60:
+```js
+for (let index = start; index < end; index++) fillRow(pool[index % pool.length], view[index], index);
+```
 
-- The list is never taller than 50 rows (`max-height` in CSS), so zooming out adds empty space, not rows.
-- `getVisibleRange()` also caps the count with `Math.min(MAX_ROWS, ...)`.
+The `%` is the useful bit. With 40 nodes, log 100 always uses node 20, and so does log 140. So when you scroll down one row, 39 rows are already correct and `fillRow()` leaves their text alone. Only the node that fell off the top gets moved to the bottom and rewritten.
 
-In my test on a 5120x4400 page it used 59.
+Zooming out is the sneaky one, because a small enough zoom makes the window thousands of pixels tall and it would happily show 200 rows. Two things stop that. In CSS the list can't grow past 50 rows, so beyond that you just see empty page under it. And in code:
 
-**2. How do you tell my scrolling from your auto-scroll? How does Next Match find the right `scrollTop` with a filter on?**
+```js
+const count = Math.min(MAX_ROWS, Math.ceil(height / ROW) + 1 + OVERSCAN * 2);
+```
 
-Every time the code scrolls, `scrollTo()` saves the result in `expectedTop`. In the `scroll` event, if `scrollTop` matches `expectedTop`, it was the code. If not, it was you, and `setPinned()` turns auto-scroll off unless you're at the bottom. Scrolling up with the wheel turns it off straight away.
+On a 5120 x 4400 page it settles at 59. The "dom rows" number in the header is a real `querySelectorAll('.log-row').length`, not a calculated one, so you can watch it.
 
-`matches` stores positions in `view`, the filtered list, not in `logs`. All rows are 22px high, so `goToMatch()` can work it out directly:
+**2. While 25 new logs are coming in every second, how does your code know the difference between me scrolling up and your own auto-scroll? And how does "Next Match" figure out the exact scrollTop when a level filter is turned on?**
+
+The browser fires the same `scroll` event for both, so the code remembers where it put the scrollbar:
+
+```js
+function scrollTo(top) {
+  viewport.scrollTop = top;
+  expectedTop = viewport.scrollTop;
+}
+```
+
+When a `scroll` event arrives and `scrollTop` is where `expectedTop` says, that was auto-scroll. If it's anywhere else, that was you, and following stops unless you've landed at the bottom. It reads `scrollTop` back instead of trusting `top`, because the browser may round or limit the value.
+
+Scrolling up with the wheel doesn't even wait for that. The `wheel` listener turns following off immediately, otherwise the next batch of logs could pull you back down before you'd moved.
+
+For Next Match, the trick is what gets stored. `matches` doesn't hold positions in all 50,000 logs, it holds positions in `view`, the list after the level filter. If the third ERROR row is a match, it stores 2, whether that's log #31 or log #31,000. Every row is 22px, so the rest is one multiplication:
 
 ```js
 scrollTo(matches[currentMatch] * ROW - viewport.clientHeight / 2 + ROW / 2);
 ```
 
-That puts the row in the middle. Changing the filter rebuilds `view` and `matches` together, so the positions stay correct.
+The second half just puts the row in the middle of the screen instead of at the top edge. Switching a level on or off rebuilds `view` and `matches` together, so the positions can't go stale.

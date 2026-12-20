@@ -4,6 +4,8 @@ One ball, two browser windows, and a portal between them. **[Live](https://iampr
 
 ![The ball halfway between two windows](screenshots/handoff.png)
 
+**[Watch the demo (24 s)](https://iampranshusethi.github.io/scriptwars-2026/portal-tab/demo.mp4)**
+
 ## Try it
 
 1. Open the page and click **open second window**, or open the same link in a second window yourself.
@@ -21,25 +23,52 @@ Use two windows, not two tabs: a hidden tab doesn't animate. If the ball gets lo
 
 ## Questions
 
-**1. What do you send when the ball crosses? If Window B sits lower than Window A, where do you fix the ball's y?**
+**1. What exact values are you sending over BroadcastChannel when the ball crosses over? If Window B is placed slightly lower than Window A, where do you adjust the ball's y position so it lines up?**
 
-`handOff()` sends:
+This is the whole message, from `handOff()`:
 
 ```js
-{ type: 'handoff', from, to, handoffId, sentAt, side, beyond, along, vx, vy }
+{
+  type: 'handoff',
+  from, to,          // window ids
+  handoffId,         // so it's only accepted once
+  sentAt,            // so a late one is ignored
+  side: 'right',     // the edge it left through
+  beyond: 4.2,       // how far past the edge it already is
+  along: 400,        // its height on the screen
+  vx: 700, vy: 60
+}
 ```
 
-`beyond` is how many pixels the ball is past the edge. `along` is its height on the **screen**, not in the window: `me.y + ball.y`.
+The important one is `along`. It's not the ball's y in Window A, because that number means nothing to Window B. It's the height on your actual monitor: `me.y + ball.y`.
 
-The receiving window turns that back into its own coordinates in `enter()`: `along - me.y`. Say Window A starts at y = 100, Window B at y = 160, and the ball leaves A at 300. It sends 400, and B places it at 240, the same height on your screen.
+Window B subtracts its own position in `enter()`:
 
-The browser doesn't say exactly where the page starts inside the window, so `windowBounds()` estimates it. Once you move the mouse over the page, `calibrate()` gets the exact offset from `event.screenY - event.clientY`.
+```js
+y: clamp(along - me.y, RADIUS, me.height - RADIUS)
+```
 
-**2. What happens on the frame the ball hits the portal? How do you avoid duplicate balls?**
+Say A's page starts 100px down your screen, B's starts at 160, and the ball leaves A at y = 300. A sends 400, B works out 400 - 160 = 240. Different numbers, same spot on your monitor. Velocity goes across untouched, so the angle doesn't change either.
 
-1. `moveBall()` moves the ball and sees that its centre has passed the edge, inside a portal, while moving outwards.
-2. It calls `handOff()`, which sets `ball = null` before sending the message, and `moveBall()` returns. From the next frame on there is no ball to move, so a second message can't be sent.
-3. The other window checks `acceptedHandoffs`, so the same `handoffId` is never used twice, then creates the ball and replies with `ack`.
-4. With no `ack` in 450ms, the first window takes the ball back and bounces it. The receiver ignores handoffs older than 350ms, so both can't end up with one.
+The awkward part is knowing where the page starts, since the tabs and address bar take up space and browsers don't tell you how much. `windowBounds()` starts with an estimate. The first time your mouse moves over the page, `calibrate()` replaces it with the exact value, because `event.screenY - event.clientY` is precisely that offset.
 
-While the ball is partly over the edge, small `ghost` messages let the other window draw its half.
+**2. Walk me through the exact frame where the ball hits the portal edge. How do you stop the first window from sending multiple handoff messages and spawning duplicate balls?**
+
+By the time the message goes out, the first window no longer has a ball.
+
+In that frame, `moveBall()` moves the ball, sees its centre is past the right edge, finds an open portal at that height and calls `handOff()`. These lines run in this order:
+
+```js
+outgoing = { message, ball, startedAt: performance.now() };
+ball = null;
+trail = [];
+send(message);
+```
+
+Then `moveBall()` returns. On the next frame `loop()` checks `if (ball && !grab)`, finds nothing, and there's nothing left to send twice.
+
+Window B keeps the last 50 `handoffId`s it accepted, so a repeat is ignored. It creates the ball and answers with `ack`.
+
+The harder case is Window B freezing at that exact moment. The first window kept a copy in `outgoing`, and if there's no `ack` within 450ms it takes the ball back and bounces it. But then B could wake up late and create a second one, so B refuses any handoff older than 350ms. That 100ms difference is what keeps it to one ball.
+
+One visual detail: while the ball is halfway over the edge, the window that has it sends small `ghost` messages so the other window can draw the half sticking out on its side. A ghost is only a picture. It has no physics and disappears after 60ms.

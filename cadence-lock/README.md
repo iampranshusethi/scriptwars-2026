@@ -20,28 +20,33 @@ In "rhythm only" mode, your gaps are first scaled so your average speed matches 
 
 ## Questions
 
-**1. If I type 5 letters, hit Backspace twice, then hold Shift for a capital, how do the timestamps stay in sync with the text?**
+**1. If I type 5 letters, hit Backspace twice, and then hold Shift for a capital letter, how does your keydown handler keep the timestamps synced with the actual text?**
 
-There is only one array. Each item in `strokes` is `{ char, at, resumed }`, and the input's value is rebuilt from it in `syncInput()`, so text and timing can't go out of step.
+By not keeping two things that need syncing. There's no text in one place and timestamps in another, just one array called `strokes`, where every character carries its own time:
 
-In the `keydown` handler:
+```js
+strokes.push({ char: event.key, at: performance.now(), resumed: afterBackspace });
+```
 
-- 5 letters: 5 items.
-- Backspace twice: `strokes.pop()` runs twice, so each character leaves together with its timestamp. 3 items.
-- Holding Shift: its `event.key` is `"Shift"`, which is longer than one character, so the handler returns before touching the array.
-- The capital letter: pushed as the 4th item, marked `resumed: true`.
+The input box is only a display. `syncInput()` rewrites it from `strokes` after every key.
 
-That mark matters because the gap after a Backspace is the time spent fixing a typo, not rhythm. `getIntervals()` turns it into `null` and it's left out of the score. If fewer than 70% of the gaps are clean, the attempt isn't judged at all, so you can't dodge the check by pressing Backspace all the time.
+So for your example: five letters give five entries. Each Backspace runs `strokes.pop()`, which takes the letter and its time out together, leaving three. Holding Shift does nothing, however long you hold it, because its `event.key` is the word `"Shift"` and the handler ignores anything longer than one character. Then the capital goes in as the fourth entry.
 
-**2. The saved gap is 200ms and I type it in 300ms. What's the score, and what does the slider change?**
+There's one catch. The gap before that capital isn't rhythm, it's you noticing a typo. That's what `resumed` is for: `getIntervals()` turns that gap into `null`, and the score skips it. And since that would let someone cheat by pressing Backspace after every letter, an attempt with less than 70% clean gaps isn't scored at all.
+
+**2. If the saved gap between two keys is 200ms and I type it in 300ms, what exact score does your code give me, and what changes when I drag the tolerance slider?**
+
+Exactly 50.
 
 ```js
 const error = Math.abs(actual - expected) / Math.max(expected, FLOOR_MS);
 return Math.max(0, 100 * (1 - error));
 ```
 
-`|300 - 200| / 200 = 0.5`, so that gap scores exactly **50**.
+You were 100ms off on a 200ms gap, so the error is 0.5 and half the points are gone. At 400ms or slower you'd get 0. `FLOOR_MS` is 60, so on very quick key pairs a few milliseconds don't wreck the score.
 
-The slider doesn't change that number. It moves the pass mark: `requiredScore()` is `100 - tolerance`. At the default 20% the whole attempt needs an average of 80. Drag it to 50% and an average of 50 is enough.
+The slider never touches that 50. It only moves the pass mark for the whole attempt, `100 - tolerance`. At the default 20% your gaps have to average 80. Drag it to 50% and the same typing might get in.
 
-(In "rhythm only" mode the 300ms is scaled first, so the score depends on how fast the rest was typed.)
+The default used to be 35%, until typing every key at one flat speed scored 75.5% and got in. That's why it's 20% now.
+
+(All of this is for "exact milliseconds" mode. In "rhythm only", your gaps are scaled to the saved speed first, so a 300ms gap can still score full marks if you typed everything 1.5 times slower.)

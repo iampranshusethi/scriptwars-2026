@@ -46,6 +46,7 @@ canvas.holding {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 6px;
+  pointer-events: none;
 }
 
 h1 {
@@ -81,6 +82,7 @@ button {
   border-radius: 4px;
   font: inherit;
   cursor: pointer;
+  pointer-events: auto;
 }
 button:hover {
   border-color: var(--accent);

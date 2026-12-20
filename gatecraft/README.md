@@ -5,6 +5,8 @@ Place logic gates, wire them up, and watch the signal move one tick at a time. *
 ![An SR latch holding Q after S was switched off](screenshots/sr-latch.png)
 ![The half adder preset, 1 + 1](screenshots/half-adder.png)
 
+**[Watch the demo (39 s)](https://iampranshusethi.github.io/scriptwars-2026/gatecraft/demo.mp4)**
+
 - **Place:** click a part, then the board, or drag it over. Hold Shift to place several.
 - **Wire:** click an output pin, then an input pin, or drag between them. Click a wire to delete it.
 - **Use:** click an INPUT to switch it. Drag parts to move them, `Delete` removes the selected one.
@@ -37,30 +39,48 @@ A loop in the circuit just means a gate reads its neighbour's value from one tic
 
 ## Questions
 
-**1. Walk through two ticks of an SR latch. What breaks if you update values directly?**
+**1. Open your stepSimulation function and walk me through two ticks of an SR-Latch using your actual variables. What would break in your code if you updated the wire values directly instead of using a second buffer?**
 
-In the preset, `NOR 1` (gate 3) drives Q and `NOR 2` (gate 4) drives not Q. At rest `values` has 3 = 0 and 4 = 1. Click S, so S = 1 and R = 0:
+Load the SR latch preset. `NOR 1` is gate 3 and drives Q, `NOR 2` is gate 4 and drives not Q. At rest, `this.values` holds `3 → 0` and `4 → 1`. Now click S.
 
-| | NOR 1 reads | NOR 1 | NOR 2 reads | NOR 2 |
-| --- | --- | --- | --- | --- |
-| start | | 0 | | 1 |
-| tick 1 | R = 0, NOR 2 = **1** | 0 | NOR 1 = 0, S = 1 | 0 |
-| tick 2 | R = 0, NOR 2 = **0** | 1 | NOR 1 = 0, S = 1 | 0 |
+**Tick 1.** `readInputs()` collects what every gate sees before anything changes.
+- `NOR 1` sees R = 0 and `NOR 2` = 1, so `nextValues` gets `3 → 0`.
+- `NOR 2` sees `NOR 1` = 0 and S = 1, so `nextValues` gets `4 → 0`.
 
-In tick 1, NOR 1 still reads the old 1, because the new 0 is in `nextValues`. In tick 2 it reads 0 and Q turns on. The LED shows it one tick later. Switch S off and nothing changes: that's the memory.
+Then `this.values = nextValues`. Both gates are now 0, and Q is still off.
 
-If each gate wrote straight into `this.values`, gates later in the loop would read results from the same tick. The outcome would depend on the order you placed the gates, and the same circuit could behave differently if you built it in another order.
+**Tick 2.**
+- `NOR 1` sees R = 0 and `NOR 2` = 0, so it becomes **1**.
+- `NOR 2` sees `NOR 1` = 0 and S = 1, so it stays 0.
 
-A side effect of updating everything at once: a latch you build yourself starts with both NORs at 0, so they flip together until you press S or R. The preset starts with not Q = 1 to avoid that.
+Q is set. The LED reads the gate like everything else does, so it lights up on tick 3. Press pause and use **step** to see each of these on the board.
 
-**2. What gets cleaned up when I delete a gate with 3 wires? How do ids not clash after an import?**
+From here you can switch S off and nothing moves. `NOR 1` is now what keeps `NOR 2` at 0, and `NOR 2` at 0 is what keeps `NOR 1` at 1. That loop is the memory.
 
-`circuit.removeGate(id)` deletes every wire where `from` or `to` is that gate, then the gate, then its entry in `values`. After that `rebuildBoard()` empties `gateViews` and `wireViews` and redraws from what's left, so no SVG stays behind. The selection is cleared, and the old state goes on the undo stack, so one undo brings back the gate and all 3 wires.
+Without the second buffer it wouldn't crash, which is what makes it nasty. It would just depend on the order you placed the gates. In tick 1 `NOR 1` happens to be worked out first, so it would still see the old 1. Place `NOR 2` first instead, and `NOR 1` would see the new 0 and switch on a whole tick earlier. Same circuit, same wires, different timing.
 
-Gates and wires share one counter, `nextId`. After an import, `Circuit.fromJSON()` sets it to the highest id in the file plus 1:
+There's one honest side effect. If both NORs hold the same value while S and R are off, they flip together forever, because neither gets to go first. You can see it by wiring a latch while paused and then pressing play. Pressing S or R fixes it, and the preset avoids it by starting with not Q = 1.
+
+**2. When I delete a gate that has 3 wires attached, show me everything you clean up in your state and on the screen. Also, after I import a saved JSON file and place a new gate, how do you stop its ID from clashing with the imported ones?**
+
+Wires go first, then the gate:
+
+```js
+for (const wire of this.wires.values()) {
+  if (wire.from === id || wire.to === id) this.wires.delete(wire.id);
+}
+this.gates.delete(id);
+this.values.delete(id);
+```
+
+Checking both `from` and `to` matters: an AND gate with two inputs and one output has wires on both sides. The last line is easy to forget, and without it the gate's old value would stay in memory for good.
+
+On screen, `rebuildBoard()` empties `gateViews` and `wireViews` and draws again from what's left, so there's no separate list of shapes to keep tidy. It also clears the selection and closes the label box. The smaller board is auto-saved, and the one from before goes on the undo stack, so one Ctrl+Z brings back the gate and all three wires.
+
+For ids, gates and wires share one counter, `nextId`. A fresh board starts at 1, which would be a disaster after an import that already has a gate 1. So the last thing `Circuit.fromJSON()` does is move the counter past everything in the file:
 
 ```js
 circuit.nextId = Math.max(0, ...circuit.gates.keys(), ...circuit.wires.keys()) + 1;
 ```
 
-A file with repeated ids is refused.
+If the highest id in the file is 12, your next gate is 13. And if someone edits the file by hand and repeats an id, the import is refused with a message and your current board stays as it was.
